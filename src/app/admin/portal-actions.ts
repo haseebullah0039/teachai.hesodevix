@@ -53,6 +53,16 @@ export async function updateStudent(_: Result | null, f: FormData): Promise<Resu
     await audit(a, 'student.update', 'student', id); refresh();
   });
 }
+/** Lets an admin confirm a student's email by hand (e.g. while SMTP is not configured or a verification email never arrived). */
+export async function verifyEmailManually(_: Result | null, f: FormData): Promise<Result> {
+  return run(async () => {
+    const a = await assertAdmin(); const id = String(f.get('id')); if (!uuidOk(id)) throw new Error('Bad request');
+    const r = await exec('UPDATE users SET email_verified_at = COALESCE(email_verified_at, ?) WHERE id = ?', [new Date(), id]);
+    if (!r.affectedRows) throw new Error('Account not found');
+    await notifyStudent(id, 'Email verified', 'Your email has been confirmed by an administrator. You can now use your dashboard.', '/dashboard');
+    await audit(a, 'student.verify_email', 'student', id); refresh();
+  });
+}
 export async function setAccountStatus(_: Result | null, f: FormData): Promise<Result> {
   return run(async () => {
     const a = await assertAdmin(); const id = String(f.get('id')); const status = String(f.get('status'));

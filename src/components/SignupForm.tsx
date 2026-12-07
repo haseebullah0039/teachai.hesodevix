@@ -9,8 +9,8 @@ export default function SignupForm({ institutes, open }: { institutes: { id: str
     const f = Object.fromEntries(new FormData(e.currentTarget).entries());
     try {
       const r = await fetch('/api/auth/signup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(f) });
-      const j = await r.json();
-      if (r.ok) setDone({ email: String(f.email), devLink: j.devLink, mailFailed: j.mailFailed }); else setErrs(j.errors ?? { form: j.error ?? 'Something went wrong.' });
+      const j = await r.json().catch(() => ({}));
+      if (r.ok) setDone({ email: String(f.email), devLink: j.devLink, mailFailed: j.mailFailed }); else setErrs(j.errors ?? { form: j.error ?? `The server could not process your request (error ${r.status}). Please try again in a minute.` });
     } catch { setErrs({ form: 'Network error. Please try again.' }); }
     setBusy(false);
   }

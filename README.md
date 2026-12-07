@@ -32,7 +32,10 @@ Without SMTP the verification/reset link is printed on the server console and sh
 - Needs a **Node host** (not serverless): long-lived MySQL pool, SSE chat, and files on disk (`STORAGE_DIR` — back it up, keep it outside the web root).
 - Use a dedicated MySQL user with a strong password, not `root`. Serve over HTTPS (secure cookies are automatic when `NODE_ENV=production`).
 - `npm run build && npx next start -p 3003`
-- Rate limiting is stored in the DB (`rate_limits`); in production it fails closed if the DB is unavailable.
+- Rate limiting is stored in the DB (`rate_limits`). Sign-up allows 60 well-formed attempts per hour per network (a whole institute can share one IP) and 6 per email; typos don't count. If the limiter table itself breaks it logs and lets requests through, so it never shows a misleading "too many attempts".
+- **Existing database from an older version?** Run `database/upgrade.sql` in phpMyAdmin (safe to run twice). Check `https://your-site/api/health` — it must return `{"database":true,"schema":true}`.
+- No SMTP yet? Students can't receive verification emails. An admin can open Student accounts → the student → **Mark email as verified**.
+- Shared hosting with a low MySQL connection limit: set `DB_POOL` (default 8) lower, e.g. 4.
 
 ## 6. Honest limitations
 Refunds are **recorded and tracked**, not paid by this software. "Verified" is set by an admin from an official source

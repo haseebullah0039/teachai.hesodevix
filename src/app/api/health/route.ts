@@ -1,0 +1,17 @@
+import { NextResponse } from 'next/server';
+import { one } from '@/lib/db';
+
+export const dynamic = 'force-dynamic';
+/** Public, detail-free health probe: is the database reachable and does it have the tables/columns this version needs?
+ *  Returns only ok/not-ok flags (no names, no errors) so it is safe to expose. Use it to diagnose a broken deployment. */
+export async function GET() {
+  const out = { app: true, database: false, schema: false };
+  try {
+    await one('SELECT 1');
+    out.database = true;
+    const need: [string, string][] = [['profiles', 'hosting_email'], ['refund_requests', 'payout_method'], ['refund_requests', 'payout_account_number'], ['rate_limits', 'k'], ['campaign_settings', 'coupon_code'], ['auth_tokens', 'type'], ['notifications', 'audience']];
+    const have = await one<{ n: number }>('SELECT COUNT(*) AS n FROM information_schema.columns WHERE table_schema = DATABASE() AND (' + need.map(() => '(table_name = ? AND column_name = ?)').join(' OR ') + ')', need.flat());
+    out.schema = Number(have?.n) === need.length;
+  } catch { /* flags stay false */ }
+  return NextResponse.json(out, { status: out.database && out.schema ? 200 : 503, headers: { 'Cache-Control': 'no-store' } });
+}

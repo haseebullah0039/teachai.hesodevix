@@ -7,7 +7,7 @@ declare global { var __tai_pool: Pool | undefined; }
 function create(): Pool {
   const pool = mysql.createPool({
     host: process.env.DB_HOST ?? '127.0.0.1', port: Number(process.env.DB_PORT ?? 3306), user: process.env.DB_USER ?? 'root', password: process.env.DB_PASSWORD ?? '',
-    database: process.env.DB_NAME ?? 'teachai_portal', waitForConnections: true, connectionLimit: 12, charset: 'utf8mb4', timezone: 'Z', supportBigNumbers: true, bigNumberStrings: false, multipleStatements: false,
+    database: process.env.DB_NAME ?? 'teachai_portal', waitForConnections: true, connectionLimit: Number(process.env.DB_POOL ?? 8) || 8, charset: 'utf8mb4', timezone: 'Z', supportBigNumbers: true, bigNumberStrings: false, multipleStatements: false,
     typeCast(field, next) {
       if (field.type === 'DATETIME' || field.type === 'TIMESTAMP') { const s = field.string(); return s ? s.replace(' ', 'T') + 'Z' : null; }
       if (field.type === 'TINY' && field.length === 1) { const s = field.string(); return s === null ? null : s !== '0'; }
