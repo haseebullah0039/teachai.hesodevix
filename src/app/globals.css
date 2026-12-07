@@ -1,0 +1,18 @@
+@tailwind base; @tailwind components; @tailwind utilities;
+/* Brand colours are PLACEHOLDERS: official hex values were not retrievable. Change these 2 vars to match brand guidelines. */
+:root { --c-teach: 109 93 252; --c-hiso: 20 184 212; --c-ink: 7 11 26; --c-panel: 15 22 48; } /* RGB channels */
+html { scroll-behavior: smooth; }
+body { background: rgb(var(--c-ink)); color: #e6e9f5; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+@layer components {
+  .grad-text { @apply bg-clip-text text-transparent bg-gradient-to-r from-brand-teach to-brand-hiso; }
+  .grad-bg { @apply bg-gradient-to-r from-brand-teach to-brand-hiso; }
+  .card { @apply rounded-2xl border border-white/10 bg-white/[0.04] backdrop-blur p-6; }
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-6 py-3 font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-hiso disabled:opacity-50 disabled:cursor-not-allowed; }
+  .btn-primary { @apply btn grad-bg text-white shadow-lg shadow-brand-teach/30 hover:brightness-110; }
+  .btn-ghost { @apply btn border border-white/20 hover:bg-white/10; }
+  .input { @apply w-full rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-white placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-brand-hiso; }
+  .label { @apply mb-1 block text-sm font-medium text-white/80; }
+  .err { @apply mt-1 text-sm text-red-400; }
+  .section { @apply mx-auto max-w-6xl px-5 py-20; }
+}
