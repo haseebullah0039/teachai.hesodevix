@@ -39,7 +39,7 @@ export default function RegisterForm({ open, note }: { open: boolean; note?: str
       <input name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden />
       <F id="fullName" label="Student Full Name" ac="name" ph="Your full name" />
       <F id="email" label="Student Email Address" type="email" ac="email" ph="you@example.com" val={email} set={(v: string) => { setEmail(v); if (sameAsEmail) setHosting(v); }} />
-      <F id="whatsapp" label="WhatsApp Number (with country code)" type="tel" ac="tel" ph="+923001234567" />
+      <F id="whatsapp" label="WhatsApp Number" type="tel" ac="tel" ph="03001234567" />
       <div>
         <F id="hostingEmail" label="Hosting Purchase Email Address" type="email" ph="Email you will use at checkout" val={hosting} set={setHosting} />
         <label className="mt-2 flex items-center gap-2 text-sm text-white/70"><input type="checkbox" checked={sameAsEmail} onChange={(e) => { setSame(e.target.checked); if (e.target.checked) setHosting(email); }} /> Same as my student email</label>

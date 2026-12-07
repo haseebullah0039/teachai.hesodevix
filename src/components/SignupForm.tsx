@@ -23,7 +23,7 @@ export default function SignupForm({ institutes, open }: { institutes: { id: str
   const F = (id: string, label: string, type = 'text', ph?: string, ac?: string) => <div><label className="label" htmlFor={id}>{label}</label><input id={id} name={id} type={type} placeholder={ph} autoComplete={ac} required className="input" /><E k={id} /></div>;
   return (<form onSubmit={submit} className="space-y-4" noValidate>
     <input name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden />
-    {F('fullName', 'Full Name', 'text', 'Your full name', 'name')}{F('email', 'Email Address', 'email', 'you@example.com', 'email')}{F('whatsapp', 'WhatsApp Number (with country code)', 'tel', '+923001234567', 'tel')}
+    {F('fullName', 'Full Name', 'text', 'Your full name', 'name')}{F('email', 'Email Address', 'email', 'you@example.com', 'email')}{F('whatsapp', 'WhatsApp Number', 'tel', '03001234567', 'tel')}
     <div><label className="label" htmlFor="instituteId">Institute</label><select id="instituteId" name="instituteId" required className="input" defaultValue=""><option value="" disabled className="text-black">Select your institute…</option>{institutes.map((i) => <option key={i.id} value={i.id} className="text-black">{i.name}</option>)}</select><E k="instituteId" /></div>
     {F('password', 'Password', 'password', '8+ characters, letters and numbers', 'new-password')}{F('confirmPassword', 'Confirm Password', 'password', undefined, 'new-password')}
     {errs.form && <p className="err" role="alert">{errs.form}</p>}

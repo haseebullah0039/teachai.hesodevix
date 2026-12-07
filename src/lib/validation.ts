@@ -3,9 +3,17 @@ import { z } from 'zod';
 const clean = (s: string) => s.replace(/\s+/g, ' ').trim();
 export const nameField = z.string().transform(clean).pipe(z.string().min(2, 'Enter your full name').max(120));
 export const emailField = z.string().trim().toLowerCase().email('Enter a valid email address').max(254);
-/** E.164: + then 8–15 digits, country code required. Spaces, dashes, brackets are stripped first. */
-export const phoneField = z.string().transform((s) => s.replace(/[\s\-().]/g, ''))
-  .pipe(z.string().regex(/^\+[1-9]\d{7,14}$/, 'Enter WhatsApp number with country code, e.g. +923001234567'));
+/** Pakistani numbers may be typed without the country code (03001234567, 3001234567, 92300…); stored as E.164 (+923001234567).
+ *  Numbers that already start with + (or 00) keep their own country code. */
+export const phoneField = z.string().transform((s) => {
+  const t = s.replace(/[\s\-().]/g, '');
+  if (t.startsWith('+')) return t;
+  if (t.startsWith('00')) return '+' + t.slice(2);
+  if (/^03\d{9}$/.test(t)) return '+92' + t.slice(1);
+  if (/^3\d{9}$/.test(t)) return '+92' + t;
+  if (/^92\d{10}$/.test(t)) return '+' + t;
+  return t;
+}).pipe(z.string().regex(/^\+[1-9]\d{7,14}$/, 'Enter a valid WhatsApp number, e.g. 03001234567'));
 
 export const registerSchema = z.object({
   fullName: nameField,
