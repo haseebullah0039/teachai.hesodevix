@@ -23,7 +23,7 @@ export async function POST(req: Request) {
   try {
     await tx(async (q) => {
       await q.exec('INSERT INTO users (id, email, password_hash) VALUES (?,?,?)', [id, v.email, hash]);
-      await q.exec('INSERT INTO profiles (id, full_name, email, whatsapp, institute_id) VALUES (?,?,?,?,?)', [id, v.fullName, v.email, v.whatsapp, v.instituteId]);
+      await q.exec('INSERT INTO profiles (id, full_name, email, hosting_email, whatsapp, institute_id) VALUES (?,?,?,?,?,?)', [id, v.fullName, v.email, v.hostingEmail, v.whatsapp, v.instituteId]);
       for (let i = 0; i < 8; i++) { studentCode = code(); try { await q.exec('INSERT INTO student_accounts (user_id, student_code) VALUES (?,?)', [id, studentCode]); break; } catch (e) { if (!isDup(e) || i === 7) throw e; } }
       await q.exec('INSERT INTO hosting_offers (id, user_id) VALUES (?,?)', [uuid(), id]);
       await q.exec("INSERT INTO notifications (id, audience, title, body, link) VALUES (?,'admin','New student account',?,'/admin/accounts')", [uuid(), `${v.fullName} (${studentCode}) registered.`]);
@@ -34,6 +34,6 @@ export async function POST(req: Request) {
     console.error('signup', e); return NextResponse.json({ error: 'Could not create account. Please try again.' }, { status: 500 });
   }
   const link = `${siteUrl()}/auth/verify?token=${await createAuthToken(id, 'verify', 24)}`;
-  try { const m = await sendMail(v.email, 'Verify your TeachAI × HisoDevixStudio account', `Hi ${v.fullName}, please verify your email address to activate your student account.`, link); return NextResponse.json({ ok: true, devLink: m.devLink }); }
+  try { const m = await sendMail(v.email, 'Verify your TeachAI × HesoDevixStudio account', `Hi ${v.fullName}, please verify your email address to activate your student account.`, link); return NextResponse.json({ ok: true, devLink: m.devLink }); }
   catch (e) { console.error('mail', e); return NextResponse.json({ ok: true, mailFailed: true }); }   // account exists; user can use "resend"
 }

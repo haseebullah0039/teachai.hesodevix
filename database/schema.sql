@@ -1,4 +1,4 @@
--- TeachAI x HisoDevixStudio — Student Seminar & Hosting Portal
+-- TeachAI x HesoDevixStudio — Student Seminar & Hosting Portal
 -- MySQL / MariaDB schema (XAMPP: MariaDB 10.4+). Import via phpMyAdmin (Import tab) or:
 --   C:\xampp\mysql\bin\mysql.exe -u root < database\schema.sql
 -- All timestamps are stored in UTC (the app sets the session time zone to +00:00).
@@ -112,6 +112,7 @@ CREATE TABLE IF NOT EXISTS profiles (
   full_name VARCHAR(120) NOT NULL,
   email VARCHAR(254) NOT NULL,
   whatsapp VARCHAR(20) NOT NULL,
+  hosting_email VARCHAR(254) NULL,                     -- the email the student will use to buy on Hosting.com
   institute_id CHAR(36) NOT NULL,
   account_status VARCHAR(12) NOT NULL DEFAULT 'active',
   created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
@@ -211,6 +212,10 @@ CREATE TABLE IF NOT EXISTS refund_requests (
   user_id CHAR(36) NOT NULL,
   amount_pkr INT NOT NULL,                             -- snapshot of the campaign amount at submission time
   target_text TEXT NOT NULL,
+  payout_method VARCHAR(20) NULL,                      -- where the student wants the refund sent: easypaisa | jazzcash | bank
+  payout_account_name VARCHAR(120) NULL,
+  payout_account_number VARCHAR(40) NULL,              -- mobile account number (Easypaisa/JazzCash) or IBAN / bank account number
+  payout_bank_name VARCHAR(80) NULL,
   status VARCHAR(30) NOT NULL DEFAULT 'submitted',
   student_feedback TEXT NULL,
   admin_notes TEXT NULL,
@@ -220,6 +225,7 @@ CREATE TABLE IF NOT EXISTS refund_requests (
   created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   UNIQUE KEY refund_sub_uq (submission_id),
   CONSTRAINT chk_refund_status CHECK (status IN ('submitted','under_review','approved','processing','refunded','rejected','additional_info_required')),
+  CONSTRAINT chk_payout_method CHECK (payout_method IS NULL OR payout_method IN ('easypaisa','jazzcash','bank')),
   CONSTRAINT chk_refund_done CHECK (status <> 'refunded' OR (transaction_ref IS NOT NULL AND completed_at IS NOT NULL)),
   CONSTRAINT fk_refund_sub FOREIGN KEY (submission_id) REFERENCES purchase_submissions(id) ON DELETE CASCADE,
   CONSTRAINT fk_refund_profile FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE
@@ -284,28 +290,6 @@ CREATE TABLE IF NOT EXISTS admin_activity_logs (
   created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3)
 ) ENGINE=InnoDB;
 
--- ================= LEGACY SEMINAR ENROLLMENT (public seminar registration form) =================
-CREATE TABLE IF NOT EXISTS students (
-  id CHAR(36) NOT NULL PRIMARY KEY,
-  full_name VARCHAR(120) NOT NULL,
-  email VARCHAR(254) NOT NULL,
-  whatsapp VARCHAR(20) NOT NULL,
-  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-  UNIQUE KEY students_email_uq (email), UNIQUE KEY students_wa_uq (whatsapp)
-) ENGINE=InnoDB;
-CREATE TABLE IF NOT EXISTS registrations (
-  id CHAR(36) NOT NULL PRIMARY KEY,
-  reg_code VARCHAR(20) NOT NULL,
-  student_id CHAR(36) NOT NULL,
-  hosting_email VARCHAR(254) NOT NULL,
-  confirmed_same_email TINYINT(1) NOT NULL,
-  privacy_consent TINYINT(1) NOT NULL,
-  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-  UNIQUE KEY reg_code_uq (reg_code), UNIQUE KEY reg_student_uq (student_id), UNIQUE KEY reg_hosting_uq (hosting_email),
-  CONSTRAINT chk_reg_consent CHECK (confirmed_same_email = 1 AND privacy_consent = 1),
-  CONSTRAINT fk_reg_student FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE
-) ENGINE=InnoDB;
-
 -- ================= SEED DATA (no invented business data) =================
 INSERT IGNORE INTO institutes (id, name, sort_order) VALUES
   ('11111111-1111-4111-8111-111111111111', 'Chakdara Polytechnic Institute (CPI Chakdara)', 1),
@@ -313,14 +297,14 @@ INSERT IGNORE INTO institutes (id, name, sort_order) VALUES
 
 INSERT IGNORE INTO campaign_settings (id, referral_url, coupon_code, refund_target_text) VALUES (1,
   'https://hosting.com?utm_source=fp_influencer&utm_medium=16004190&utm_campaign=45803&utm_content=influencers&fpr=lupl6b',
-  'TEJ AI', 'Within 2 working hours after a complete and valid submission has been received and verified.');
+  'TEACHAI', 'Within 2 working hours after a complete and valid submission has been received and verified.');
 
 INSERT IGNORE INTO seminar_settings (id, title, hero_heading, hero_subtitle, about, topics, faqs, organizers, contact) VALUES (1,
  'Student Seminar: AI, Digital Skills & Web Hosting',
  'Explore the Future of AI & Digital Infrastructure',
- 'Learn modern AI skills, explore professional web hosting, and take your first step towards building your digital future with TeachAI × HisoDevixStudio.',
+ 'Learn modern AI skills, explore professional web hosting, and take your first step towards building your digital future with TeachAI × HesoDevixStudio.',
  'This seminar introduces students to Artificial Intelligence, practical digital skills, and the fundamentals of getting online with a domain and web hosting. Full details are managed by the organizers.',
  '[{"title":"Introduction to Artificial Intelligence","description":"What AI is, how it works, and where it is used."},{"title":"Practical AI Tools","description":"Hands-on overview of AI tools for study and work."},{"title":"AI-Powered Productivity","description":"Work faster and smarter with AI assistants."},{"title":"Modern Digital Skills","description":"Skills that matter in today''s digital economy."},{"title":"Website Development","description":"How websites are built and launched."},{"title":"Domains & Web Hosting","description":"Registering a domain and choosing hosting."},{"title":"Building an Online Presence","description":"Portfolio, brand and visibility online."},{"title":"Digital Entrepreneurship & Freelancing","description":"Opportunities to earn with digital skills."}]',
- '[{"q":"Who can participate in this seminar?","a":"Students interested in AI and digital skills. The organizers will confirm any eligibility details on this page."},{"q":"How can I register?","a":"Create a student account, verify your email, and sign in to your dashboard."},{"q":"Is the seminar free?","a":"Fee information, if any, is confirmed by the organizers and shown in the seminar details section."},{"q":"What will I learn?","a":"See the “What You Will Learn” section for the seminar topics."},{"q":"Do I need previous AI knowledge?","a":"The organizers will confirm prerequisites. Please check the seminar details."},{"q":"How do I purchase hosting?","a":"Sign in, open your dashboard, copy the referral link and coupon code, and follow the purchase instructions."},{"q":"Why must I use the same email address?","a":"Your purchase is matched to your account using the email you registered with."},{"q":"Where can I find my coupon code?","a":"In your student dashboard under Hosting Referral & Coupon."},{"q":"How can I verify my hosting purchase?","a":"Upload your invoice and order screenshot in the dashboard. Organizers review each submission before marking it verified."},{"q":"How will I receive seminar updates?","a":"Updates will be sent via the WhatsApp number and email you registered."}]',
- '{"teachai":{"website":"https://teachai.pk","description":"TeachAI — Making AI Work for Everyone. AI education, capacity building and digital inclusion: AI training and workshops, curriculum development, training of trainers, AI readiness assessments and AI adoption support.","logo_url":""},"hisodevix":{"website":"https://hisodevixstudio.com","description":"HisoDevixStudio is the website owner and technology partner hosting this seminar portal.","logo_url":""}}',
- '{"email_teachai":"hello@teachai.pk","whatsapp":"","email_hisodevix":"","social":[]}');
+ '[{"q": "Who can participate?", "a": "Students interested in AI and digital skills. The organizers confirm any eligibility details on this page."}, {"q": "How do I join?", "a": "Create a student account with your name, WhatsApp number, institute, your login email and the email you will use to buy hosting. Verify your email, then sign in to your dashboard."}, {"q": "Is it free?", "a": "Fee information, if any, is confirmed by the organizers and shown in the seminar details section."}, {"q": "What will I learn?", "a": "See the “What You Will Learn” section for the seminar topics."}, {"q": "Do I need previous AI knowledge?", "a": "The organizers will confirm prerequisites. Please check the seminar details."}, {"q": "How do I buy the hosting plan?", "a": "Sign in, open Hosting Referral & Coupon in your dashboard and copy the referral link. Open it in a Chrome Incognito window, select the Starter Plan, apply the coupon code, add your billing address and pay. After the “Order complete” page appears, take a screenshot, download the invoice from your Hosting.com account and submit both in the portal."}, {"q": "Which cards work for payment?", "a": "A debit or credit card from your bank that is enabled for international transactions. NayaPay, JazzCash, UPaisa and similar wallet cards do not work."}, {"q": "Why must I use my hosting purchase email?", "a": "We match your Hosting.com purchase to your student account with the email you entered when creating your account."}, {"q": "Where can I find my coupon code?", "a": "In your student dashboard under Hosting Referral & Coupon."}, {"q": "How is my purchase verified?", "a": "Upload your invoice PDF and order screenshot in the dashboard. Organizers review each submission before marking it verified."}, {"q": "Who is HesoDevixStudio?", "a": "A remote-first software house in Pakistan, founded in 2023 and based in Thana, KPK. HesoDevixStudio is the technology partner behind this portal. Learn more at hesodevixstudio.com."}, {"q": "How will I receive updates?", "a": "Updates are sent via the WhatsApp number and email you registered with."}]',
+ '{"teachai": {"website": "https://teachai.pk", "description": "TeachAI — Making AI Work for Everyone. AI education, capacity building and digital inclusion: AI training and workshops, curriculum development, training of trainers, AI readiness assessments and AI adoption support.", "logo_url": ""}, "hisodevix": {"website": "https://hesodevixstudio.com", "description": "HesoDevixStudio is a remote-first software house in Pakistan, founded in 2023 and based in Thana, KPK. The studio builds web apps, mobile apps, AI systems and brands for businesses in Pakistan, the USA, UAE, UK and worldwide, and is the technology partner running this student portal.", "logo_url": ""}}',
+ '{"email_teachai": "hello@teachai.pk", "whatsapp": "+923420401494", "email_hisodevix": "contact@hesodevixstudio.com", "social": []}');

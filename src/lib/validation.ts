@@ -55,9 +55,38 @@ export function fieldErrors(e: z.ZodError) {
 
 export const passwordField = z.string().min(8, 'At least 8 characters').max(72).regex(/[A-Za-z]/, 'Include a letter').regex(/[0-9]/, 'Include a number');
 export const signupSchema = z.object({
-  fullName: nameField, email: emailField, whatsapp: phoneField, instituteId: z.string().uuid('Select your institute'),
+  fullName: nameField, email: emailField, hostingEmail: emailField, whatsapp: phoneField, instituteId: z.string().uuid('Select your institute'),
   password: passwordField, confirmPassword: z.string(), website: z.string().max(0).optional(),
 }).refine((v) => v.password === v.confirmPassword, { path: ['confirmPassword'], message: 'Passwords do not match' });
 
 export const MAX_DOC = 10 * 1024 * 1024;
 export const isPdf = (b: Uint8Array) => b[0] === 0x25 && b[1] === 0x50 && b[2] === 0x44 && b[3] === 0x46 && b[4] === 0x2d; // %PDF-
+
+// ---------- refund payout details ----------
+export const PAYOUT_METHODS = { easypaisa: 'Easypaisa', jazzcash: 'JazzCash', bank: 'Bank Account' } as const;
+export type PayoutMethod = keyof typeof PAYOUT_METHODS;
+const ibanOk = (iban: string) => { // ISO 13616 mod-97 check
+  const r = iban.slice(4) + iban.slice(0, 4); let n = '';
+  for (const ch of r) n += /[A-Z]/.test(ch) ? String(ch.charCodeAt(0) - 55) : ch;
+  let rem = 0; for (const d of n) rem = (rem * 10 + Number(d)) % 97; return rem === 1;
+};
+/** Validates refund payout details. Easypaisa/JazzCash → Pakistani mobile number (stored 03XXXXXXXXX); bank → IBAN (PK, 24 chars, checksum) or account number, plus bank name. */
+export function parsePayout(raw: { method: unknown; name: unknown; number: unknown; bank: unknown }):
+  { ok: true; method: PayoutMethod; name: string; number: string; bank: string | null } | { ok: false; error: string } {
+  const method = String(raw.method ?? '') as PayoutMethod;
+  if (!(method in PAYOUT_METHODS)) return { ok: false, error: 'Select how you want to receive the refund (Easypaisa, JazzCash or Bank).' };
+  const name = String(raw.name ?? '').trim().replace(/\s+/g, ' ');
+  if (name.length < 3 || name.length > 80 || !/^[\p{L}][\p{L} .'\-]*$/u.test(name)) return { ok: false, error: 'Enter the account holder name exactly as on the account (letters only).' };
+  let num = String(raw.number ?? '').replace(/[\s\-]/g, '').toUpperCase();
+  if (method === 'bank') {
+    const bank = String(raw.bank ?? '').trim().replace(/\s+/g, ' ');
+    if (bank.length < 2 || bank.length > 80) return { ok: false, error: 'Enter your bank name.' };
+    if (/^PK/.test(num)) { if (!/^PK\d{2}[A-Z]{4}[A-Z0-9]{16}$/.test(num) || !ibanOk(num)) return { ok: false, error: 'This IBAN is not valid. A Pakistani IBAN has 24 characters, e.g. PK36SCBL0000001123456702.' }; }
+    else if (!/^[A-Z0-9]{8,24}$/.test(num)) return { ok: false, error: 'Enter a valid IBAN (starting with PK) or bank account number (8–24 characters).' };
+    return { ok: true, method, name, number: num, bank };
+  }
+  if (num.startsWith('+92')) num = '0' + num.slice(3); else if (/^92\d{10}$/.test(num)) num = '0' + num.slice(2); else if (/^3\d{9}$/.test(num)) num = '0' + num;
+  if (!/^03\d{9}$/.test(num)) return { ok: false, error: `Enter a valid ${PAYOUT_METHODS[method]} mobile account number, e.g. 03001234567.` };
+  return { ok: true, method, name, number: num, bank: null };
+}
+export const maskAccount = (n: string | null) => !n ? '' : n.length <= 6 ? n : n.slice(0, 4) + '•'.repeat(Math.max(0, n.length - 7)) + n.slice(-3);

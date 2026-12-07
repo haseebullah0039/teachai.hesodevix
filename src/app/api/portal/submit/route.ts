@@ -5,7 +5,7 @@ import { allow } from '@/lib/ratelimit';
 import { one, tx, uuid, isDup } from '@/lib/db';
 import { saveFile, removeFiles } from '@/lib/storage';
 import { notifyAdmins, notifyStudent } from '@/lib/audit';
-import { MAX_DOC, isPdf, sniffImage, IMAGE_TYPES } from '@/lib/validation';
+import { MAX_DOC, isPdf, sniffImage, IMAGE_TYPES, parsePayout } from '@/lib/validation';
 
 export const runtime = 'nodejs';
 const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; const code = () => 'SUB-' + Array.from({ length: 8 }, () => A[randomInt(A.length)]).join('');
@@ -19,6 +19,8 @@ export async function POST(req: Request) {
   const fd = await req.formData().catch(() => null); if (!fd) return NextResponse.json({ error: 'Invalid upload.' }, { status: 400 });
   const invoice = fd.get('invoice'); const shot = fd.get('screenshot'); const note = String(fd.get('note') ?? '').trim().slice(0, 1000);
   if (fd.get('confirmed') !== 'true') return NextResponse.json({ error: 'Please confirm the declaration.' }, { status: 422 });
+  const pay = parsePayout({ method: fd.get('payout_method'), name: fd.get('payout_name'), number: fd.get('payout_number'), bank: fd.get('payout_bank') });
+  if (!pay.ok) return NextResponse.json({ error: pay.error }, { status: 422 });
   if (!(invoice instanceof File) || !(shot instanceof File)) return NextResponse.json({ error: 'Both the invoice PDF and the order screenshot are required.' }, { status: 422 });
   if (invoice.size < 1 || invoice.size > MAX_DOC || shot.size < 1 || shot.size > MAX_DOC) return NextResponse.json({ error: 'Each file must be 10 MB or smaller.' }, { status: 422 });
 
@@ -41,7 +43,7 @@ export async function POST(req: Request) {
       for (let i = 0; i < 6; i++) { subCode = code(); try { await q.exec('INSERT INTO purchase_submissions (id, submission_code, user_id, note, confirmed) VALUES (?,?,?,?,1)', [id, subCode, uid, note || null]); break; } catch (e: any) { if (!isDup(e) || /one_live/.test(e.message) || i === 5) throw e; } }
       await q.exec('INSERT INTO submission_attachments (id, submission_id, kind, storage_path, original_name, mime_type, size_bytes) VALUES (?,?,?,?,?,?,?)', [uuid(), id, 'invoice', invPath, 'invoice.pdf', 'application/pdf', invBytes.length]);
       await q.exec('INSERT INTO submission_attachments (id, submission_id, kind, storage_path, original_name, mime_type, size_bytes) VALUES (?,?,?,?,?,?,?)', [uuid(), id, 'screenshot', shotPath, `screenshot.${IMAGE_TYPES[mime]}`, mime, shotBytes.length]);
-      await q.exec('INSERT INTO refund_requests (id, submission_id, user_id, amount_pkr, target_text) VALUES (?,?,?,?,?)', [uuid(), id, uid, ctx.campaign.refund_amount_pkr, ctx.campaign.refund_target_text]);
+      await q.exec('INSERT INTO refund_requests (id, submission_id, user_id, amount_pkr, target_text, payout_method, payout_account_name, payout_account_number, payout_bank_name) VALUES (?,?,?,?,?,?,?,?,?)', [uuid(), id, uid, ctx.campaign.refund_amount_pkr, ctx.campaign.refund_target_text, pay.method, pay.name, pay.number, pay.bank]);
     });
   } catch (e: any) {
     await removeFiles([invPath, shotPath]);

@@ -11,7 +11,7 @@ export default async function Overview() {
     <div className="grid gap-6 lg:grid-cols-3">
       <section className="card lg:col-span-2"><h2 className="mb-4 font-semibold">Profile information</h2><dl className="grid gap-4 sm:grid-cols-2">
         <Field k="Student name" v={profile.full_name} /><Field k="Email address" v={<>{profile.email} {ctx.verified ? <span className="text-xs text-emerald-300">✓ verified</span> : <span className="text-xs text-amber-300">not verified</span>}</>} />
-        <Field k="WhatsApp number" v={profile.whatsapp} /><Field k="Institute" v={profile.institutes?.name} /><Field k="Student ID" v={<span className="font-mono">{ctx.studentCode}</span>} /><Field k="Account status" v={<Badge s={profile.account_status} />} /></dl></section>
+        <Field k="Hosting purchase email" v={profile.hosting_email || profile.email} /><Field k="WhatsApp number" v={profile.whatsapp} /><Field k="Institute" v={profile.institutes?.name} /><Field k="Student ID" v={<span className="font-mono">{ctx.studentCode}</span>} /><Field k="Account status" v={<Badge s={profile.account_status} />} /></dl></section>
       <section className="card"><h2 className="mb-3 font-semibold">Your Hosting Purchase Submission Window</h2>
         {st === 'active' ? <WindowTimer expiresAt={ctx.offer!.expires_at!} serverNow={Date.now()} /> : <div><Badge s={st} /><p className="mt-3 text-sm text-white/60">{st === 'inactive' ? 'The window starts when an administrator activates your hosting offer.' : st === 'expired' ? 'Your window has expired. Contact support if you need an extension.' : 'Your offer is disabled. Contact support.'}</p></div>}
         <Link href="/dashboard/offer" className="btn-ghost mt-4 !py-2 text-sm">View referral & coupon →</Link></section></div>

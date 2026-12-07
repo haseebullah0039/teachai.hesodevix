@@ -11,7 +11,7 @@ export default function LoginForm({ next, admin }: { next?: string; admin?: bool
     const j = await r.json().catch(() => ({}));
     if (!r.ok) { setErr(j.error ?? 'Sign-in failed.'); if (j.unverified) setUnverified(email); setBusy(false); return; }
     if (admin && !j.isAdmin) { await fetch('/api/auth/logout', { method: 'POST' }); setErr('This account is not an administrator.'); setBusy(false); return; }
-    window.location.href = admin ? '/admin' : next && next.startsWith('/') && !next.startsWith('//') ? next : '/dashboard';
+    window.location.href = admin ? '/admin' : next && next.startsWith('/') && !next.startsWith('//') ? next : '/';
   }
   async function resend() { const r = await fetch('/api/auth/resend', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: unverified }) }); const j = await r.json(); setInfo('If that account exists and is unverified, a new link was sent.' + (j.devLink ? ' DEV link: ' + j.devLink : '')); }
   return (<form onSubmit={go} className="space-y-4">

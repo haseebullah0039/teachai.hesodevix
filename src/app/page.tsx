@@ -2,9 +2,9 @@ import Link from 'next/link';
 import { getSettings } from '@/lib/settings';
 import { Logo, Collab } from '@/components/Brand';
 import Countdown from '@/components/Countdown';
-import RegisterForm from '@/components/RegisterForm';
 import HeroVisual from '@/components/HeroVisual';
 import ProfileMenu from '@/components/ProfileMenu';
+import MobileTabBar from '@/components/MobileTabBar';
 import ChatWidget from '@/components/ChatWidget';
 import { getCampaign } from '@/lib/portal';
 import { getSessionUser } from '@/lib/auth';
@@ -23,21 +23,22 @@ export default async function Home() {
   const t = s.organizers.teachai ?? {}, h = s.organizers.hisodevix ?? {};
   const c = s.contact;
   const wa = c.whatsapp?.replace(/[^\d]/g, '');
+  const contactEmail = c.email_hisodevix || 'contact@hesodevixstudio.com';
   const ld = { '@context': 'https://schema.org', '@type': 'Event', name: s.title, ...(start ? { startDate: start.toISOString() } : {}),
-    eventAttendanceMode: 'https://schema.org/MixedEventAttendanceMode', organizer: [{ '@type': 'Organization', name: 'TeachAI', url: 'https://teachai.pk' }, { '@type': 'Organization', name: 'HisoDevixStudio', url: 'https://hisodevixstudio.com' }] };
+    eventAttendanceMode: 'https://schema.org/MixedEventAttendanceMode', organizer: [{ '@type': 'Organization', name: 'TeachAI', url: 'https://teachai.pk' }, { '@type': 'Organization', name: 'HesoDevixStudio', url: 'https://hesodevixstudio.com' }] };
 
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
-      {s.__offline && <div className="bg-amber-400 px-4 py-2 text-center text-sm font-semibold text-black" role="alert">DEV PREVIEW — Supabase is not connected, so showing built-in content. Forms will not save until you add real keys to .env.local (see README).</div>}
+      {s.__offline && <div className="bg-amber-400 px-4 py-2 text-center text-sm font-semibold text-black" role="alert">DEV PREVIEW — the database is not reachable, so built-in content is shown. Start MySQL in XAMPP and check DB_* in .env.local (see README).</div>}
       <header className="sticky top-0 z-40 border-b border-white/10 bg-brand-ink/80 backdrop-blur">
         <nav className="mx-auto flex max-w-6xl items-center justify-between px-5 py-3" aria-label="Main">
           <Collab teach={t.logo_url} hiso={h.logo_url} />
           <div className="flex items-center gap-4">
-            <div className="hidden items-center gap-6 text-sm lg:flex">
-              {[['#about', 'Seminar'], ['#organizers', 'Organizers'], ['#hosting', 'Hosting Offer'], ['#refund', 'Refund'], ['#faq', 'FAQ'], ['#contact', 'Contact']].map(([h2, l]) => <a key={h2} href={h2} className="text-white/70 hover:text-white">{l}</a>)}
+            <div className="hidden items-center gap-4 whitespace-nowrap text-sm xl:gap-6 lg:flex">
+              {[['#about', 'Seminar'], ['#instructor', 'Instructor'], ['#heso', 'About'], ['#hosting', 'Hosting'], ['#refund', 'Refund'], ['#faq', 'FAQ'], ['#contact', 'Contact']].map(([h2, l]) => <a key={h2} href={h2} className="whitespace-nowrap text-white/70 hover:text-white">{l}</a>)}
             </div>
-            <a href="#register" className="btn-primary hidden !py-2 sm:inline-flex">Register for Seminar</a>
+            <Link href={signedIn ? '/dashboard' : '/auth/signup'} className="btn-primary hidden whitespace-nowrap !py-2 sm:inline-flex">{signedIn ? 'My Dashboard' : 'Create Account'}</Link>
             <ProfileMenu email={sessionUser?.email ?? null} />
           </div>
         </nav>
@@ -61,12 +62,12 @@ export default async function Home() {
           <div className="relative border-y border-white/10 bg-white/[0.03] backdrop-blur"><div className="mx-auto grid max-w-6xl gap-6 px-5 py-6 md:grid-cols-[1fr_1fr_1fr_auto] md:items-center">
             {[['📅', 'Date', start ? fmt({ dateStyle: 'full' }) : 'To be announced'], ['⏰', 'Time', start ? fmt({ timeStyle: 'short' }) + ` (${s.seminar_timezone})` : 'To be announced'], ['📍', 'Venue / Online', [s.venue, s.online_details].filter(Boolean).join(' · ') || 'To be announced']].map(([i, k, v]) => (
               <div key={k} className="flex items-start gap-3"><span className="text-2xl" aria-hidden>{i}</span><div><div className="text-xs uppercase tracking-wider text-white/50">{k}</div><div className="font-semibold">{v}</div></div></div>))}
-            <div>{upcoming ? <Countdown target={start!.toISOString()} /> : <span className={`text-sm ${s.registration_open ? 'text-emerald-300' : 'text-red-400'}`}>● Seminar registration {s.registration_open ? 'is open' : 'is closed'}</span>}</div></div></div>
+            <div>{upcoming ? <Countdown target={start!.toISOString()} /> : <span className={`text-sm ${s.registration_open ? 'text-emerald-300' : 'text-red-400'}`}>● Account creation {s.registration_open ? 'is open' : 'is closed'}</span>}</div></div></div>
         </section>
 
         <section className="section !pb-0">
           <h2 className="text-center text-3xl font-bold">How It <span className="grad-text">Works</span></h2>
-          <ol className="mt-10 grid gap-5 md:grid-cols-4">{[['Create your account', 'Sign up with your institute and verify your email.'], ['Get your offer', 'Open your dashboard for the referral link and coupon code.'], ['Buy the Starter Plan', 'Use the same email you registered with.'], ['Submit & track', 'Upload your invoice and order screenshot, then follow your refund status.']].map(([t2, d], i) => (
+          <ol className="mt-10 grid gap-5 md:grid-cols-4">{[['Create your account', 'Sign up with your institute and the email you will use to buy hosting, then verify your email.'], ['Get your offer', 'Open your dashboard for the referral link and coupon code.'], ['Buy the Starter Plan', 'Open the referral link in an Incognito window, apply the coupon and pay with an international card.'], ['Submit & track', 'Upload your invoice and order screenshot, then follow your refund status.']].map(([t2, d], i) => (
             <li key={t2} className="card relative"><span className="grad-bg flex h-10 w-10 items-center justify-center rounded-full font-bold">{i + 1}</span><h3 className="mt-4 font-semibold">{t2}</h3><p className="mt-1 text-sm text-white/60">{d}</p></li>))}</ol>
         </section>
 
@@ -82,18 +83,52 @@ export default async function Home() {
 
         <section id="organizers" className="section">
           <h2 className="text-center text-3xl font-bold">Your <span className="grad-text">Organizers</span></h2>
-          <p className="mt-2 text-center text-white/60">Powered by TeachAI × HisoDevixStudio</p>
+          <p className="mt-2 text-center text-white/60">Powered by TeachAI × HesoDevixStudio</p>
           <div className="mt-10 grid gap-6 md:grid-cols-2">
-            {([['TeachAI', t, 'Visit TeachAI', 'https://teachai.pk'], ['HisoDevixStudio', h, 'Visit HisoDevixStudio', 'https://hisodevixstudio.com']] as const).map(([n, o, b, u]) => (
+            {([['TeachAI', t, 'Visit TeachAI', 'https://teachai.pk'], ['HesoDevixStudio', h, 'Visit HesoDevixStudio', 'https://hesodevixstudio.com']] as const).map(([n, o, b, u]) => (
               <div key={n} className="card"><Logo name={n} url={o.logo_url} className="h-12" /><p className="mt-4 text-white/70">{o.description}</p>
                 <a href={o.website || u} target="_blank" rel="noopener noreferrer" className="btn-ghost mt-6">{b} ↗</a></div>))}
           </div>
         </section>
 
         <section id="register" className="section">
-          <div className="mx-auto max-w-xl"><h2 className="text-center text-3xl font-bold">Student <span className="grad-text">Enrollment</span></h2>
-            <p className="mb-8 mt-2 text-center text-white/60">Reserve your seat. Your information is never shown publicly.</p>
-            <RegisterForm open={s.registration_open} note={s.registration_note} /></div>
+          <div className="mx-auto max-w-3xl text-center"><h2 className="text-3xl font-bold">Create Your <span className="grad-text">Student Account</span></h2>
+            <p className="mt-2 text-white/60">An account is all you need to join. It unlocks your dashboard, the hosting offer, refund tracking and live support.</p></div>
+          <div className="mx-auto mt-8 grid max-w-4xl gap-4 md:grid-cols-2">
+            <div className="card"><h3 className="font-semibold">What you need to sign up</h3><ul className="mt-3 space-y-2 text-sm text-white/70">{['Your full name and WhatsApp number', 'Your login email address (we verify it)', 'The email you will use to buy hosting on Hosting.com', 'Your institute', 'A password'].map((x) => <li key={x} className="flex gap-2"><span className="text-emerald-300" aria-hidden>✓</span>{x}</li>)}</ul></div>
+            <div className="card flex flex-col justify-between"><div><h3 className="font-semibold">Why the hosting email matters</h3><p className="mt-3 text-sm text-white/70">We match your Hosting.com purchase to your student account using the email you enter here. Buy with a different email and we cannot link your order to you.</p></div>
+              <div className="mt-6 flex flex-wrap gap-3">{signedIn ? <Link href="/dashboard" className="btn-primary">Open dashboard</Link> : <><Link href="/auth/signup" className="btn-primary">Create Account</Link><Link href="/auth/login" className="btn-ghost">Sign In</Link></>}</div></div></div>
+        </section>
+
+        <section id="instructor" className="section">
+          <div className="grid items-center gap-10 lg:grid-cols-[22rem_1fr]">
+            <div className="relative mx-auto w-full max-w-xs lg:max-w-none">
+              <div className="absolute -inset-3 rounded-[2rem] bg-gradient-to-br from-brand-teach/40 to-brand-hiso/30 blur-2xl" aria-hidden />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/haseeb-ullah.webp" alt="Haseeb Ullah, Founder and CEO of HesoDevixStudio" width={900} height={1350} loading="lazy" className="relative w-full rounded-3xl border border-white/15 object-cover shadow-2xl" />
+              <div className="absolute inset-x-4 -bottom-4 rounded-2xl border border-white/15 bg-brand-panel/95 px-4 py-3 text-center shadow-xl backdrop-blur"><div className="font-bold">Haseeb Ullah</div><div className="text-xs text-white/60">Founder &amp; CEO · HesoDevixStudio</div></div>
+            </div>
+            <div className="pt-4 lg:pt-0"><p className="text-sm font-semibold uppercase tracking-widest text-brand-hiso">Meet Your Instructor</p>
+              <h2 className="mt-2 text-3xl font-bold md:text-4xl">Haseeb <span className="grad-text">Ullah</span></h2>
+              <p className="mt-1 text-white/60">Software Developer · Digital Marketer · Graphic Designer</p>
+              <p className="mt-5 text-white/75">Haseeb Ullah is the Founder &amp; CEO of HesoDevixStudio, a remote-first software house he started in 2023. He is a software developer with 3+ years of experience building websites, web applications, mobile apps, desktop software and custom business systems, and he also works in digital marketing and graphic design, so he can plan, build, brand and promote a product.</p>
+              <div className="mt-6 grid gap-4 sm:grid-cols-3">{([['Software Development', ['HTML · CSS · JavaScript', 'React · Next.js', 'Node.js · Express.js', 'Electron.js', 'MongoDB · MySQL']], ['Digital Marketing', ['SEO', 'Content marketing', 'Social media', 'Google Ads', 'Google Business Profile']], ['Graphic Design', ['Adobe Photoshop', 'Adobe Illustrator', 'Canva', 'Logos & brand identity', 'Print & social designs']]] as const).map(([t3, xs]) => (
+                <div key={t3} className="card !p-4"><h3 className="text-sm font-semibold">{t3}</h3><ul className="mt-2 space-y-1 text-xs text-white/65">{xs.map((x) => <li key={x}>• {x}</li>)}</ul></div>))}</div>
+              <div className="mt-7 flex flex-wrap gap-3"><a href="https://haseebullah.pro" target="_blank" rel="noopener noreferrer" className="btn-primary">View Portfolio ↗</a><a href="https://www.linkedin.com/in/haseebullahpro/" target="_blank" rel="noopener noreferrer" className="btn-ghost">LinkedIn ↗</a></div>
+            </div>
+          </div>
+        </section>
+
+        <section id="heso" className="section">
+          <div className="grid items-start gap-8 lg:grid-cols-[1.1fr_1fr]">
+            <div><p className="text-sm font-semibold uppercase tracking-widest text-brand-hiso">About HesoDevixStudio</p>
+              <h2 className="mt-2 text-3xl font-bold">We build digital products <span className="grad-text">businesses rely on</span></h2>
+              <p className="mt-4 text-white/70">HesoDevixStudio is a remote-first software house in Pakistan, building web apps, mobile apps, AI systems and brands for businesses in Pakistan, the USA, UAE, UK and worldwide. Our approach: strategy before screens, quality non-negotiable. Founded by <a href="#instructor" className="underline">Haseeb Ullah</a>.</p>
+              <dl className="mt-6 grid grid-cols-2 gap-4 text-sm sm:grid-cols-3">{[['Founded', '2023'], ['Based in', 'Thana, KPK, Pakistan'], ['Way of working', 'Remote-first']].map(([k, v]) => <div key={k} className="card !p-4"><dt className="text-xs uppercase text-white/50">{k}</dt><dd className="mt-1 font-semibold">{v}</dd></div>)}</dl>
+              <div className="mt-6 flex flex-wrap gap-3"><a href="https://hesodevixstudio.com" target="_blank" rel="noopener noreferrer" className="btn-primary">Visit hesodevixstudio.com ↗</a>{contactEmail && <a href={`mailto:${contactEmail}`} className="btn-ghost">{contactEmail}</a>}</div></div>
+            <div className="card"><h3 className="font-semibold">What HesoDevixStudio does</h3>
+              <ul className="mt-4 grid gap-2 text-sm text-white/75 sm:grid-cols-2">{['AI Automation & AI Chatbots', 'Custom Web App Development', 'Mobile App Development', 'E-Commerce Websites', 'UI/UX & Product Design', 'Graphic Design & Branding', 'Video Editing & Motion Graphics', 'Cybersecurity & Website Security', 'Cloud, DevOps & Deployment', 'CRM, ERP & Business Software'].map((x) => <li key={x} className="flex gap-2"><span className="text-brand-hiso" aria-hidden>◆</span>{x}</li>)}</ul></div>
+          </div>
         </section>
 
         <section id="hosting" className="section">
@@ -103,7 +138,7 @@ export default async function Home() {
             <div><div className="text-3xl" aria-hidden>🔐</div><h3 className="mt-2 text-xl font-bold">{signedIn ? 'Your offer is waiting in your dashboard' : 'Sign in to unlock your referral link & coupon'}</h3>
               <p className="mt-1 max-w-xl text-sm text-white/60">{signedIn ? 'Open your dashboard to copy the referral link and coupon code and to submit your purchase documents.' : 'Create a student account, verify your email, and your dashboard will show the referral link, coupon code, step-by-step instructions and the purchase submission form.'}</p></div>
             <div className="flex flex-wrap gap-3">{signedIn ? <Link href="/dashboard/offer" className="btn-primary">Open dashboard</Link> : <><Link href="/auth/signup" className="btn-primary">Create Account</Link><Link href="/auth/login" className="btn-ghost">Sign In</Link></>}</div></div>
-          <div className="mt-6 rounded-xl border border-amber-400/50 bg-amber-400/10 p-4 font-semibold text-amber-200" role="note">IMPORTANT: Use the same email address you used when creating your student account when purchasing your hosting package.</div>
+          <div className="mt-6 rounded-xl border border-amber-400/50 bg-amber-400/10 p-4 font-semibold text-amber-200" role="note">IMPORTANT: Buy hosting with the email address you entered as your “hosting purchase email” when creating your student account.</div>
         </section>
 
         {campaign && <section id="refund" className="section">
@@ -124,7 +159,7 @@ export default async function Home() {
           <h2 className="text-3xl font-bold">Contact <span className="grad-text">Us</span></h2>
           <div className="mt-8 grid gap-5 md:grid-cols-3">
             <div className="card"><h3 className="font-semibold">TeachAI</h3><a className="mt-2 block text-white/70 underline" href="https://teachai.pk">teachai.pk</a>{c.email_teachai && <a className="block text-white/70 underline" href={`mailto:${c.email_teachai}`}>{c.email_teachai}</a>}</div>
-            <div className="card"><h3 className="font-semibold">HisoDevixStudio</h3><a className="mt-2 block text-white/70 underline" href="https://hisodevixstudio.com">hisodevixstudio.com</a>{c.email_hisodevix && <a className="block text-white/70 underline" href={`mailto:${c.email_hisodevix}`}>{c.email_hisodevix}</a>}</div>
+            <div className="card"><h3 className="font-semibold">HesoDevixStudio</h3><a className="mt-2 block text-white/70 underline" href="https://hesodevixstudio.com">hesodevixstudio.com</a>{c.email_hisodevix && <a className="block text-white/70 underline" href={`mailto:${c.email_hisodevix}`}>{c.email_hisodevix}</a>}</div>
             <div className="card"><h3 className="font-semibold">WhatsApp &amp; Social</h3>{c.whatsapp ? <a className="mt-2 block text-white/70 underline" href={`https://wa.me/${wa}`}>{c.whatsapp}</a> : <p className="mt-2 text-white/50">Coming soon</p>}{c.social?.map((x) => <a key={x.url} className="block text-white/70 underline" href={x.url} target="_blank" rel="noopener noreferrer">{x.label}</a>)}</div>
           </div>
         </section>
@@ -132,14 +167,17 @@ export default async function Home() {
 
       <footer className="border-t border-white/10 bg-black/30">
         <div className="mx-auto grid max-w-6xl gap-8 px-5 py-12 md:grid-cols-4">
-          <div className="md:col-span-2"><Collab teach={t.logo_url} hiso={h.logo_url} /><p className="mt-4 max-w-md text-sm text-white/60">A Collaboration Between TeachAI × HisoDevixStudio</p>
+          <div className="md:col-span-2"><Collab teach={t.logo_url} hiso={h.logo_url} /><p className="mt-4 max-w-md text-sm text-white/60">A Collaboration Between TeachAI × HesoDevixStudio</p>
             <p className="mt-3 max-w-md text-sm text-white/50">{t.description}</p></div>
           <div><h4 className="font-semibold">Links</h4><ul className="mt-3 space-y-2 text-sm text-white/60"><li><a href="#about">Seminar</a></li><li><a href="#hosting">Hosting</a></li><li><a href="#refund">Refund policy</a></li><li><Link href="/auth/login">Student login</Link></li><li><a href="#faq">FAQ</a></li></ul></div>
           <div><h4 className="font-semibold">Legal</h4><ul className="mt-3 space-y-2 text-sm text-white/60"><li><Link href="/privacy">Privacy Policy</Link></li><li><Link href="/terms">Terms &amp; Conditions</Link></li></ul></div>
         </div>
-        <p className="border-t border-white/10 py-5 text-center text-xs text-white/40">© {new Date().getFullYear()} TeachAI × HisoDevixStudio. All rights reserved.</p>
+        <p className="border-t border-white/10 py-5 text-center text-xs text-white/40">© {new Date().getFullYear()} TeachAI × HesoDevixStudio. All rights reserved.</p>
       </footer>
-      <ChatWidget guestEnabled={!!campaign?.guest_chat_enabled} signedIn={signedIn} />
-      {wa && <a href={`https://wa.me/${wa}`} target="_blank" rel="noopener noreferrer" aria-label="Chat on WhatsApp" className="fixed bottom-5 right-5 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-[#25D366] text-2xl shadow-xl">💬</a>}
+      <div className="h-20 lg:hidden" aria-hidden />
+      <MobileTabBar label="App navigation"
+        tabs={[{ href: '/', label: 'Home', icon: 'home' }, { href: '#about', label: 'Seminar', icon: 'book' }, { href: '#hosting', label: 'Hosting', icon: 'server' }, { href: signedIn ? '/dashboard' : '/auth/login', label: signedIn ? 'My Account' : 'Sign In', icon: 'user' }]}
+        more={[{ href: '#register', label: 'Create Account', icon: 'list' }, { href: '#refund', label: 'Refund', icon: 'ticket' }, { href: '#instructor', label: 'Instructor', icon: 'user' }, { href: '#faq', label: 'FAQ', icon: 'chat' }, { href: '#contact', label: 'Contact', icon: 'mail' }, ...(signedIn ? [] : [{ href: '/auth/signup', label: 'Create Account', icon: 'user' as const }])]} />
+      <ChatWidget guestEnabled={!!campaign?.guest_chat_enabled} signedIn={signedIn} whatsapp={wa || undefined} />
     </>);
 }

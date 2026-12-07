@@ -16,7 +16,7 @@ export default async function Student({ params }: { params: Promise<{ id: string
   const st = offerState(offer, c); const hid = <input type="hidden" name="id" value={id} />;
   return (<div className="max-w-5xl space-y-6"><Link href="/admin/accounts" className="text-sm underline">← All students</Link>
     <div className="flex flex-wrap items-center gap-4"><h1 className="text-2xl font-bold">{p.full_name}</h1><Badge s={p.account_status} /><span className="font-mono text-white/60">{sc?.student_code}</span></div>
-    <section className="card"><dl className="grid gap-4 sm:grid-cols-4"><Field k="Email" v={p.email} /><Field k="WhatsApp" v={p.whatsapp} /><Field k="Institute" v={p.institutes?.name} /><Field k="Registered" v={dt(p.created_at)} /></dl>
+    <section className="card"><dl className="grid gap-4 sm:grid-cols-4"><Field k="Email" v={p.email} /><Field k="Hosting purchase email" v={p.hosting_email} /><Field k="WhatsApp" v={p.whatsapp} /><Field k="Institute" v={p.institutes?.name} /><Field k="Registered" v={dt(p.created_at)} /></dl>
       <div className="mt-4 flex gap-4 text-sm">{conv && <Link className="underline" href={`/admin/chat?c=${conv.id}`}>View student chat</Link>}</div></section>
     <section className="card"><h2 className="mb-4 font-semibold">Edit student information</h2><ActionForm action={updateStudent} submitLabel="Save changes" className="grid gap-4 sm:grid-cols-3">{hid}
       <div><label className="label">Full name</label><input name="fullName" defaultValue={p.full_name} className="input" required /></div><div><label className="label">WhatsApp</label><input name="whatsapp" defaultValue={p.whatsapp} className="input" required /></div>

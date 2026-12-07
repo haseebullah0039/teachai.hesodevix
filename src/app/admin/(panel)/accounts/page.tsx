@@ -12,7 +12,7 @@ export default async function Accounts({ searchParams }: { searchParams: Promise
       FROM profiles p JOIN institutes i ON i.id = p.institute_id LEFT JOIN student_accounts sa ON sa.user_id = p.id LEFT JOIN hosting_offers o ON o.user_id = p.id ${w.length ? 'WHERE ' + w.join(' AND ') : ''} ORDER BY p.created_at DESC LIMIT 1000`, a),
     rows<any>('SELECT id, name FROM institutes ORDER BY sort_order')]);
   const t = q.toLowerCase(); const list = data.filter((r) => !t || [r.full_name, r.email, r.whatsapp, r.student_code ?? ''].some((v: string) => v.toLowerCase().includes(t)));
-  return (<div><div className="mb-6 flex flex-wrap items-end justify-between gap-4"><h1 className="text-2xl font-bold">Student accounts ({list.length})</h1>
+  return (<div><div className="mb-6 flex flex-wrap items-end justify-between gap-4"><h1 className="text-2xl font-bold">Student accounts ({list.length})</h1><a href={`/admin/export?q=${encodeURIComponent(q)}`} className="btn-ghost !py-2">Export CSV</a>
     <form className="flex flex-wrap items-end gap-3"><input name="q" defaultValue={q} placeholder="Search name, email, ID…" className="input !w-60" aria-label="Search" />
       <select name="inst" defaultValue={inst} className="input !w-56" aria-label="Institute"><option value="" className="text-black">All institutes</option>{insts.map((i: any) => <option key={i.id} value={i.id} className="text-black">{i.name}</option>)}</select>
       <select name="status" defaultValue={status} className="input !w-40" aria-label="Status"><option value="" className="text-black">Any status</option>{['active', 'suspended', 'deactivated'].map((s) => <option key={s} className="text-black">{s}</option>)}</select><button className="btn-ghost">Filter</button></form></div>

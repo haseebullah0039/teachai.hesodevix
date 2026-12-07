@@ -10,7 +10,7 @@ export type Campaign = {
   submissions_open: boolean; campaign_expires_at: string | null; guest_chat_enabled: boolean;
 };
 export type Offer = { id: string; status: 'inactive' | 'active' | 'disabled'; activated_at: string | null; expires_at: string | null; validity_hours: number | null };
-export type Profile = { id: string; full_name: string; email: string; whatsapp: string; institute_id: string; account_status: 'active' | 'suspended' | 'deactivated'; created_at: string; institutes: { name: string } };
+export type Profile = { id: string; full_name: string; email: string; whatsapp: string; hosting_email: string | null; institute_id: string; account_status: 'active' | 'suspended' | 'deactivated'; created_at: string; institutes: { name: string } };
 
 export async function getCampaign(): Promise<Campaign> {
   const r = await one<Campaign>('SELECT * FROM campaign_settings WHERE id = 1'); if (!r) throw new Error('campaign_settings row missing — import database/schema.sql'); return r;

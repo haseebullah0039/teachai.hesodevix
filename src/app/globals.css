@@ -2,7 +2,8 @@
 /* Brand colours are PLACEHOLDERS: official hex values were not retrievable. Change these 2 vars to match brand guidelines. */
 :root { --c-teach: 109 93 252; --c-hiso: 20 184 212; --c-ink: 7 11 26; --c-panel: 15 22 48; } /* RGB channels */
 html { scroll-behavior: smooth; }
-body { background: rgb(var(--c-ink)); color: #e6e9f5; }
+body { background: rgb(var(--c-ink)); color: #e6e9f5; -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
+@media (max-width: 1023px) { .btn, .btn-primary, .btn-ghost { min-height: 48px; } .input { font-size: 16px; } html { scroll-padding-top: 4.5rem; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
 @layer components {
   .grad-text { @apply bg-clip-text text-transparent bg-gradient-to-r from-brand-teach to-brand-hiso; }
