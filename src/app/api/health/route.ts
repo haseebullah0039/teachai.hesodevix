@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { one } from '@/lib/db';
+import { migrate } from '@/lib/migrate';
 
 export const dynamic = 'force-dynamic';
 /** Public, detail-free health probe: is the database reachable and does it have the tables/columns this version needs?
@@ -12,6 +13,10 @@ export async function GET() {
     const need: [string, string][] = [['profiles', 'hosting_email'], ['refund_requests', 'payout_method'], ['refund_requests', 'payout_account_number'], ['rate_limits', 'k'], ['campaign_settings', 'coupon_code'], ['auth_tokens', 'type'], ['notifications', 'audience']];
     const have = await one<{ n: number }>('SELECT COUNT(*) AS n FROM information_schema.columns WHERE table_schema = DATABASE() AND (' + need.map(() => '(table_name = ? AND column_name = ?)').join(' OR ') + ')', need.flat());
     out.schema = Number(have?.n) === need.length;
+    if (!out.schema && (await migrate()).length) {   // older database: repair additive gaps, then re-check
+      const again = await one<{ n: number }>('SELECT COUNT(*) AS n FROM information_schema.columns WHERE table_schema = DATABASE() AND (' + need.map(() => '(table_name = ? AND column_name = ?)').join(' OR ') + ')', need.flat());
+      out.schema = Number(again?.n) === need.length;
+    }
   } catch { /* flags stay false */ }
   return NextResponse.json(out, { status: out.database && out.schema ? 200 : 503, headers: { 'Cache-Control': 'no-store' } });
 }

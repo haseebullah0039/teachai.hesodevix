@@ -6,6 +6,7 @@ import { tx, one, exec, uuid, isDup } from '@/lib/db';
 import { getCampaign } from '@/lib/portal';
 import { hashPassword, createAuthToken } from '@/lib/auth';
 import { sendMail, siteUrl } from '@/lib/mail';
+import { migrate } from '@/lib/migrate';
 
 const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; const code = () => 'STU-' + Array.from({ length: 8 }, () => A[randomInt(A.length)]).join('');
 
@@ -23,13 +24,14 @@ async function handle(req: Request) {
   if (await one('SELECT id FROM users WHERE email = ?', [v.email])) return NextResponse.json({ errors: { email: 'An account with this email already exists. Sign in or reset your password.' } }, { status: 409 });
 
   const id = uuid(); const hash = await hashPassword(v.password); let studentCode = '';
-  try {
-    await tx(async (q) => {
+  const create = () => tx(async (q) => {
       await q.exec('INSERT INTO users (id, email, password_hash) VALUES (?,?,?)', [id, v.email, hash]);
       await q.exec('INSERT INTO profiles (id, full_name, email, hosting_email, whatsapp, institute_id) VALUES (?,?,?,?,?,?)', [id, v.fullName, v.email, v.hostingEmail, v.whatsapp, v.instituteId]);
       for (let i = 0; i < 8; i++) { studentCode = code(); try { await q.exec('INSERT INTO student_accounts (user_id, student_code) VALUES (?,?)', [id, studentCode]); break; } catch (e) { if (!isDup(e) || i === 7) throw e; } }
       await q.exec('INSERT INTO hosting_offers (id, user_id) VALUES (?,?)', [uuid(), id]);
-    });
+  });
+  try {
+    try { await create(); } catch (e: any) { if (e?.code === 'ER_BAD_FIELD_ERROR' && (await migrate()).length) await create(); else throw e; }   // old database: repair it, then retry once
   } catch (e: any) {
     if (isDup(e)) return NextResponse.json({ errors: { email: 'An account with this email already exists.' } }, { status: 409 });
     console.error('signup failed:', e?.code, e?.sqlMessage ?? e?.message);
