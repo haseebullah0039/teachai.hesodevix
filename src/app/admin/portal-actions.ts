@@ -124,7 +124,7 @@ export async function reviewSubmission(_: Result | null, f: FormData): Promise<R
     const sub = await one<{ user_id: string; submission_code: string }>('SELECT user_id, submission_code FROM purchase_submissions WHERE id=?', [id]);
     const refund = await one<{ status: string; completed_at: string | null }>('SELECT status, completed_at FROM refund_requests WHERE submission_id=?', [id]);
     if (!sub || !refund) throw new Error('Not found');
-    if (vs === 'verified' && !via) throw new Error('Select the official source used to confirm this purchase (affiliate dashboard / provider API). A screenshot alone is not proof.');
+    if (vs === 'verified' && !via) throw new Error('Choose how you confirmed this purchase (under “How did you confirm this purchase?”) before setting it to Verified.');
     if (['approved', 'processing', 'refunded'].includes(rs) && vs !== 'verified') throw new Error('A refund can only be approved after the purchase is Verified.');
     if (rs === 'refunded' && !txn) throw new Error('Enter the transaction reference to mark the refund as completed.');
     if (refund.status === 'refunded' && rs !== 'refunded') throw new Error('A completed refund cannot be reverted.');
