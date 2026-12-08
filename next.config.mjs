@@ -8,6 +8,7 @@ const securityHeaders = [
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   poweredByHeader: false,
+  env: { BUILD_TIME: new Date().toISOString() },
   images: { remotePatterns: [{ protocol: 'https', hostname: '**.supabase.co' }] },
   experimental: { serverActions: { bodySizeLimit: '2mb' } },
   serverExternalPackages: ['mysql2', 'nodemailer'],

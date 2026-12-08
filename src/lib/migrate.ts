@@ -31,7 +31,10 @@ export function migrate(): Promise<string[]> {
       const [ss] = await pool.query('SELECT seminar_start, venue, contact FROM seminar_settings WHERE id = 1') as any;
       const row = (ss as any[])[0];
       if (row) {
-        if (!row.seminar_start && !row.venue) { await pool.query("UPDATE seminar_settings SET seminar_start = '2026-12-08 09:00:00.000', seminar_timezone = 'Asia/Karachi', venue = 'CPI Chakdara (Chakdara Polytechnic Institute)' WHERE id = 1"); done.push('seminar date/venue defaults'); }
+        const sets: string[] = [];
+        if (!row.seminar_start) sets.push("seminar_start = '2026-12-08 09:00:00.000'", "seminar_timezone = 'Asia/Karachi'");
+        if (!row.venue || !String(row.venue).trim()) sets.push("venue = 'CPI Chakdara (Chakdara Polytechnic Institute)'");
+        if (sets.length) { await pool.query(`UPDATE seminar_settings SET ${sets.join(', ')} WHERE id = 1`); done.push('seminar date/venue defaults'); }
         let contact: Record<string, unknown> = {}; try { contact = typeof row.contact === 'string' ? JSON.parse(row.contact) : (row.contact ?? {}); } catch { /* keep {} */ }
         let changed = false;
         if (!contact.whatsapp) { contact.whatsapp = '+923420401494'; changed = true; }

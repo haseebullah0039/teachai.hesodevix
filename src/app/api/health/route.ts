@@ -2,12 +2,13 @@ import { NextResponse } from 'next/server';
 import { one } from '@/lib/db';
 import { migrate } from '@/lib/migrate';
 import { saveFile, removeFiles } from '@/lib/storage';
+import { APP_VERSION } from '@/lib/version';
 
 export const dynamic = 'force-dynamic';
 /** Public, detail-free health probe: is the database reachable and does it have the tables/columns this version needs?
  *  Returns only ok/not-ok flags (no names, no errors) so it is safe to expose. Use it to diagnose a broken deployment. */
 export async function GET() {
-  const out = { app: true, database: false, schema: false, storage: false };
+  const out: Record<string, unknown> = { app: true, version: APP_VERSION, built: process.env.BUILD_TIME ?? null, database: false, schema: false, storage: false };
   try {
     await one('SELECT 1');
     out.database = true;
