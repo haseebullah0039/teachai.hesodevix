@@ -35,6 +35,7 @@ Without SMTP the verification/reset link is printed on the server console and sh
 - Rate limiting is stored in the DB (`rate_limits`). Sign-up allows 60 well-formed attempts per hour per network (a whole institute can share one IP) and 6 per email; typos don't count. If the limiter table itself breaks it logs and lets requests through, so it never shows a misleading "too many attempts".
 - **Existing database from an older version?** The app now repairs missing columns by itself when it starts (and when sign-up or `/api/health` hits one), so just redeploy and restart. `database/upgrade.sql` does the same by hand in phpMyAdmin (safe to run twice). A database with no tables at all still needs the full `database/schema.sql` import. Check `https://your-site/api/health` — it must return `{"database":true,"schema":true}`.
 - No SMTP yet? Students can't receive verification emails. An admin can open Student accounts → the student → **Mark email as verified**.
+- **Uploads failing?** Open `/api/health`: `"storage":false` means the app cannot write to `STORAGE_DIR` — set it to a folder your Node user can write (e.g. `/home/<user>/teachai-storage`) and restart. Screenshots over 1.5 MB are shrunk in the browser before upload; if your host/proxy limits request size, keep it at 25 MB or more (invoice PDF + screenshot are up to 10 MB each).
 - Shared hosting with a low MySQL connection limit: set `DB_POOL` (default 8) lower, e.g. 4.
 
 ## 6. Honest limitations

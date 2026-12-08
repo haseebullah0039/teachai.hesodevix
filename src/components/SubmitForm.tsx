@@ -3,6 +3,20 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 const MAX = 10 * 1024 * 1024;
+const failText = (st: number) => st === 413 ? 'The server rejected the upload because it is too large (error 413). Try a smaller invoice PDF or screenshot, or contact support.'
+  : st === 502 || st === 503 || st === 504 ? `The server is busy or restarting (error ${st}). Please wait a minute and try again.`
+  : `Upload failed (error ${st || 'no response'}). Please try again, or contact contact@hesodevixstudio.com if it keeps happening.`;
+/** Phone screenshots are often 4–10 MB. Downscale big images in the browser (max 2200px, JPEG) so the upload is fast and never hits a host's size limit. */
+async function shrinkImage(f: File): Promise<File> {
+  if (f.size < 1.5 * 1024 * 1024 || !/^image\/(jpeg|png|webp)$/.test(f.type)) return f;
+  try {
+    const bmp = await createImageBitmap(f); const k = Math.min(1, 2200 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+    const g = c.getContext('2d'); if (!g) return f; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(bmp, 0, 0, c.width, c.height);
+    const blob: Blob | null = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.85));
+    return blob && blob.size < f.size ? new File([blob], f.name.replace(/\.[a-z0-9]+$/i, '') + '.jpg', { type: 'image/jpeg' }) : f;
+  } catch { return f; }
+}
 function FilePick({ id, label, accept, kind, file, setFile, err }: { id: string; label: string; accept: string; kind: 'pdf' | 'image'; file: File | null; setFile: (f: File | null) => void; err?: string }) {
   const [url, setUrl] = useState('');
   useEffect(() => { if (!file) return setUrl(''); const u = URL.createObjectURL(file); setUrl(u); return () => URL.revokeObjectURL(u); }, [file]);
@@ -20,20 +34,23 @@ export default function SubmitForm({ student }: { student: { name: string; email
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault(); const f = new FormData(e.currentTarget); const ne: Record<string, string> = {};
+    const shotUse = shot ? await shrinkImage(shot) : null;   // shrink big phone photos first, then check the 10 MB limit
     if (!inv) ne.inv = 'Upload your invoice (PDF)'; else if (inv.type !== 'application/pdf' && !/\.pdf$/i.test(inv.name)) ne.inv = 'Invoice must be a PDF'; else if (inv.size > MAX) ne.inv = 'Maximum size is 10 MB';
-    if (!shot) ne.shot = 'Upload your order screenshot'; else if (!['image/jpeg', 'image/png', 'image/webp'].includes(shot.type)) ne.shot = 'Use JPG, PNG or WebP'; else if (shot.size > MAX) ne.shot = 'Maximum size is 10 MB';
+    if (!shotUse) ne.shot = 'Upload your order screenshot'; else if (!['image/jpeg', 'image/png', 'image/webp'].includes(shotUse.type)) ne.shot = 'Use JPG, PNG or WebP'; else if (shotUse.size > MAX) ne.shot = 'Maximum size is 10 MB';
     const pn = String(f.get('payout_name') ?? '').trim(); const pa = String(f.get('payout_number') ?? '').trim();
     if (pn.length < 3) ne.payout_name = 'Enter the account holder name'; if (!pa) ne.payout_number = method === 'bank' ? 'Enter your IBAN or account number' : 'Enter your mobile account number'; if (method === 'bank' && !String(f.get('payout_bank') ?? '').trim()) ne.payout_bank = 'Enter your bank name';
     if (f.get('confirmed') !== 'on') ne.confirmed = 'Please confirm the declaration';
     setErrs(ne); if (Object.keys(ne).length) return;
-    const fd = new FormData(); fd.append('invoice', inv!); fd.append('screenshot', shot!); fd.append('note', String(f.get('note') ?? '')); fd.append('payout_method', method); fd.append('payout_name', pn); fd.append('payout_number', pa); fd.append('payout_bank', String(f.get('payout_bank') ?? '')); fd.append('confirmed', 'true');
+    const fd = new FormData(); fd.append('invoice', inv!); fd.append('screenshot', shotUse!); fd.append('note', String(f.get('note') ?? '')); fd.append('payout_method', method); fd.append('payout_name', pn); fd.append('payout_number', pa); fd.append('payout_bank', String(f.get('payout_bank') ?? '')); fd.append('confirmed', 'true');
     setStep('Uploading…'); setPct(1);
     // XHR (not fetch) so we get REAL upload progress.
     await new Promise<void>((resolve) => {
       const x = new XMLHttpRequest(); x.open('POST', '/api/portal/submit');
       x.upload.onprogress = (ev) => { if (ev.lengthComputable) { setPct(Math.min(95, Math.round((ev.loaded / ev.total) * 95))); setStep(ev.loaded >= ev.total ? 'Verifying files and saving…' : 'Uploading…'); } };
-      x.onload = () => { let j: any = {}; try { j = JSON.parse(x.responseText); } catch {} if (x.status >= 200 && x.status < 300) { setPct(100); setDone(j.submissionCode); } else setErrs({ form: j.error ?? 'Upload failed. Please try again.' }); resolve(); };
-      x.onerror = () => { setErrs({ form: 'Network error. Please try again.' }); resolve(); };
+      x.onload = () => { let j: any = {}; try { j = JSON.parse(x.responseText); } catch {} if (x.status >= 200 && x.status < 300) { setPct(100); setDone(j.submissionCode); } else setErrs({ form: j.error ?? failText(x.status) }); resolve(); };
+      x.onerror = () => { setErrs({ form: 'Connection problem — your upload did not reach the server. Check your internet and try again.' }); resolve(); };
+      x.ontimeout = () => { setErrs({ form: 'The upload took too long. Check your internet connection and try again (a smaller screenshot helps).' }); resolve(); };
+      x.timeout = 180000;
       x.send(fd);
     });
     setStep(''); setPct(0);

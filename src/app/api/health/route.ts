@@ -1,12 +1,13 @@
 import { NextResponse } from 'next/server';
 import { one } from '@/lib/db';
 import { migrate } from '@/lib/migrate';
+import { saveFile, removeFiles } from '@/lib/storage';
 
 export const dynamic = 'force-dynamic';
 /** Public, detail-free health probe: is the database reachable and does it have the tables/columns this version needs?
  *  Returns only ok/not-ok flags (no names, no errors) so it is safe to expose. Use it to diagnose a broken deployment. */
 export async function GET() {
-  const out = { app: true, database: false, schema: false };
+  const out = { app: true, database: false, schema: false, storage: false };
   try {
     await one('SELECT 1');
     out.database = true;
@@ -18,5 +19,6 @@ export async function GET() {
       out.schema = Number(again?.n) === need.length;
     }
   } catch { /* flags stay false */ }
-  return NextResponse.json(out, { status: out.database && out.schema ? 200 : 503, headers: { 'Cache-Control': 'no-store' } });
+  try { const t = `_health/${Date.now()}.tmp`; await saveFile(t, new Uint8Array([1])); await removeFiles([t]); out.storage = true; } catch { /* flag stays false */ }
+  return NextResponse.json(out, { status: out.database && out.schema && out.storage ? 200 : 503, headers: { 'Cache-Control': 'no-store' } });
 }
