@@ -27,7 +27,18 @@ export function migrate(): Promise<string[]> {
         if (c.backfill) await pool.query(c.backfill);
         done.push(`${c.table}.${c.column}`);
       }
-      if (done.length) console.log('[migrate] added columns:', done.join(', '));
+      // Fill-if-empty defaults (never overwrites anything an admin has set)
+      const [ss] = await pool.query('SELECT seminar_start, venue, contact FROM seminar_settings WHERE id = 1') as any;
+      const row = (ss as any[])[0];
+      if (row) {
+        if (!row.seminar_start && !row.venue) { await pool.query("UPDATE seminar_settings SET seminar_start = '2026-12-08 09:00:00.000', seminar_timezone = 'Asia/Karachi', venue = 'CPI Chakdara (Chakdara Polytechnic Institute)' WHERE id = 1"); done.push('seminar date/venue defaults'); }
+        let contact: Record<string, unknown> = {}; try { contact = typeof row.contact === 'string' ? JSON.parse(row.contact) : (row.contact ?? {}); } catch { /* keep {} */ }
+        let changed = false;
+        if (!contact.whatsapp) { contact.whatsapp = '+923420401494'; changed = true; }
+        if (!contact.email_hisodevix) { contact.email_hisodevix = 'contact@hesodevixstudio.com'; changed = true; }
+        if (changed) { await pool.query('UPDATE seminar_settings SET contact = ? WHERE id = 1', [JSON.stringify(contact)]); done.push('contact defaults'); }
+      }
+      if (done.length) console.log('[migrate] changes:', done.join(', '));
     } catch (e: any) { console.error('[migrate] failed:', e?.code, e?.sqlMessage ?? e?.message); }
     return done;
   })().finally(() => { setTimeout(() => { running = null; }, 30_000); });   // allow a re-check later, but not on every request

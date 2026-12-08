@@ -5,6 +5,7 @@ import Countdown from '@/components/Countdown';
 import HeroVisual from '@/components/HeroVisual';
 import ProfileMenu from '@/components/ProfileMenu';
 import MobileTabBar from '@/components/MobileTabBar';
+import { DEFAULT_WHATSAPP, waDigits } from '@/lib/contact';
 import ChatWidget from '@/components/ChatWidget';
 import { getCampaign } from '@/lib/portal';
 import { getSessionUser } from '@/lib/auth';
@@ -22,7 +23,7 @@ export default async function Home() {
   const fmt = (o: Intl.DateTimeFormatOptions) => start!.toLocaleString('en-GB', { timeZone: s.seminar_timezone, ...o });
   const t = s.organizers.teachai ?? {}, h = s.organizers.hisodevix ?? {};
   const c = s.contact;
-  const wa = c.whatsapp?.replace(/[^\d]/g, '');
+  const wa = waDigits(c.whatsapp);
   const contactEmail = c.email_hisodevix || 'contact@hesodevixstudio.com';
   const ld = { '@context': 'https://schema.org', '@type': 'Event', name: s.title, ...(start ? { startDate: start.toISOString() } : {}),
     eventAttendanceMode: 'https://schema.org/MixedEventAttendanceMode', organizer: [{ '@type': 'Organization', name: 'TeachAI', url: 'https://teachai.pk' }, { '@type': 'Organization', name: 'HesoDevixStudio', url: 'https://hesodevixstudio.com' }] };
@@ -60,7 +61,7 @@ export default async function Home() {
             <div className="min-w-0 animate-fadeUp"><HeroVisual /></div>
           </div>
           <div className="relative border-y border-white/10 bg-white/[0.03] backdrop-blur"><div className="mx-auto grid max-w-6xl gap-6 px-5 py-6 md:grid-cols-[1fr_1fr_1fr_auto] md:items-center">
-            {[['📅', 'Date', start ? fmt({ dateStyle: 'full' }) : 'To be announced'], ['⏰', 'Time', start ? fmt({ timeStyle: 'short' }) + ` (${s.seminar_timezone})` : 'To be announced'], ['📍', 'Venue / Online', [s.venue, s.online_details].filter(Boolean).join(' · ') || 'To be announced']].map(([i, k, v]) => (
+            {[['📅', 'Date', start ? fmt({ dateStyle: 'full' }) : 'To be announced'], ['⏰', 'Time', start ? fmt({ hour: 'numeric', minute: '2-digit', hour12: true }).toUpperCase() + ` (Pakistan time)` : 'To be announced'], ['📍', 'Venue / Online', [s.venue, s.online_details].filter(Boolean).join(' · ') || 'To be announced']].map(([i, k, v]) => (
               <div key={k} className="flex items-start gap-3"><span className="text-2xl" aria-hidden>{i}</span><div><div className="text-xs uppercase tracking-wider text-white/50">{k}</div><div className="font-semibold">{v}</div></div></div>))}
             <div>{upcoming ? <Countdown target={start!.toISOString()} /> : <span className={`text-sm ${s.registration_open ? 'text-emerald-300' : 'text-red-400'}`}>● Account creation {s.registration_open ? 'is open' : 'is closed'}</span>}</div></div></div>
         </section>
@@ -160,7 +161,7 @@ export default async function Home() {
           <div className="mt-8 grid gap-5 md:grid-cols-3">
             <div className="card"><h3 className="font-semibold">TeachAI</h3><a className="mt-2 block text-white/70 underline" href="https://teachai.pk">teachai.pk</a>{c.email_teachai && <a className="block text-white/70 underline" href={`mailto:${c.email_teachai}`}>{c.email_teachai}</a>}</div>
             <div className="card"><h3 className="font-semibold">HesoDevixStudio</h3><a className="mt-2 block text-white/70 underline" href="https://hesodevixstudio.com">hesodevixstudio.com</a>{c.email_hisodevix && <a className="block text-white/70 underline" href={`mailto:${c.email_hisodevix}`}>{c.email_hisodevix}</a>}</div>
-            <div className="card"><h3 className="font-semibold">WhatsApp &amp; Social</h3>{c.whatsapp ? <a className="mt-2 block text-white/70 underline" href={`https://wa.me/${wa}`}>{c.whatsapp}</a> : <p className="mt-2 text-white/50">Coming soon</p>}{c.social?.map((x) => <a key={x.url} className="block text-white/70 underline" href={x.url} target="_blank" rel="noopener noreferrer">{x.label}</a>)}</div>
+            <div className="card"><h3 className="font-semibold">WhatsApp &amp; Social</h3><a className="mt-2 block text-white/70 underline" href={`https://wa.me/${wa}`}>{c.whatsapp || DEFAULT_WHATSAPP}</a>{c.social?.map((x) => <a key={x.url} className="block text-white/70 underline" href={x.url} target="_blank" rel="noopener noreferrer">{x.label}</a>)}</div>
           </div>
         </section>
       </main>
@@ -178,6 +179,6 @@ export default async function Home() {
       <MobileTabBar label="App navigation"
         tabs={[{ href: '/', label: 'Home', icon: 'home' }, { href: '#about', label: 'Seminar', icon: 'book' }, { href: '#hosting', label: 'Hosting', icon: 'server' }, { href: signedIn ? '/dashboard' : '/auth/login', label: signedIn ? 'My Account' : 'Sign In', icon: 'user' }]}
         more={[{ href: '#register', label: 'Create Account', icon: 'list' }, { href: '#refund', label: 'Refund', icon: 'ticket' }, { href: '#instructor', label: 'Instructor', icon: 'user' }, { href: '#faq', label: 'FAQ', icon: 'chat' }, { href: '#contact', label: 'Contact', icon: 'mail' }, ...(signedIn ? [] : [{ href: '/auth/signup', label: 'Create Account', icon: 'user' as const }])]} />
-      <ChatWidget guestEnabled={!!campaign?.guest_chat_enabled} signedIn={signedIn} whatsapp={wa || undefined} />
+      <ChatWidget guestEnabled={!!campaign?.guest_chat_enabled} signedIn={signedIn} whatsapp={wa} />
     </>);
 }

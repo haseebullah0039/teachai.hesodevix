@@ -299,7 +299,8 @@ INSERT IGNORE INTO campaign_settings (id, referral_url, coupon_code, refund_targ
   'https://hosting.com?utm_source=fp_influencer&utm_medium=16004190&utm_campaign=45803&utm_content=influencers&fpr=lupl6b',
   'TEACHAI', 'Within 2 working hours after a complete and valid submission has been received and verified.');
 
-INSERT IGNORE INTO seminar_settings (id, title, hero_heading, hero_subtitle, about, topics, faqs, organizers, contact) VALUES (1,
+INSERT IGNORE INTO seminar_settings (id, seminar_start, seminar_timezone, venue, title, hero_heading, hero_subtitle, about, topics, faqs, organizers, contact) VALUES (1,
+ '2026-12-08 09:00:00.000', 'Asia/Karachi', 'CPI Chakdara (Chakdara Polytechnic Institute)',   -- 8 Dec 2026, 2:00 PM Pakistan time (stored as UTC)
  'Student Seminar: AI, Digital Skills & Web Hosting',
  'Explore the Future of AI & Digital Infrastructure',
  'Learn modern AI skills, explore professional web hosting, and take your first step towards building your digital future with TeachAI × HesoDevixStudio.',
